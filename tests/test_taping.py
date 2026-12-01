@@ -3,6 +3,7 @@
 import contextlib
 import ctypes
 import io
+import re
 import socket
 import struct
 import sys
@@ -12,11 +13,31 @@ import pytest
 from taping import cli
 
 
-def invoke(*args):
+ANSI = re.compile(r"\x1b\[[0-9;]*m")
+
+
+def strip_ansi(text):
+    return ANSI.sub("", text)
+
+
+def invoke_raw(*args):
+    """Run main() and return the raw output, color codes included."""
     stdout, stderr = io.StringIO(), io.StringIO()
     with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
         code = cli.main(list(args))
     return code, stdout.getvalue(), stderr.getvalue()
+
+
+def invoke(*args):
+    """Same as invoke_raw, but with color codes removed so text can be compared."""
+    code, out, err = invoke_raw(*args)
+    return code, strip_ansi(out), strip_ansi(err)
+
+
+def assert_every_line_colored(text):
+    for line in text.splitlines():
+        if line.strip():
+            assert ANSI.search(line), f"uncolored output line: {line!r}"
 
 
 @pytest.mark.parametrize("address", ["127.0.0.1", "8.8.8.8", "192.168.100.254"])
@@ -77,12 +98,148 @@ def test_help_has_only_supported_flags():
         assert removed not in out
 
 
-def test_colors_not_written_when_redirected():
+def test_colors_stay_on_when_output_is_redirected(monkeypatch):
+    monkeypatch.delenv("NO_COLOR", raising=False)
+    monkeypatch.setattr(cli, "_WINDOWS_ANSI_ENABLED", True)
     output = io.StringIO()
     with contextlib.redirect_stdout(output):
         cli.print_result("127.0.0.1", "UP", cli.color("1.00ms", cli.Colors.CYAN), True)
-    assert "\x1b[" not in output.getvalue()
+    assert "\x1b[" in output.getvalue()
+    assert cli.supports_color() is True
+
+
+def test_no_color_env_is_the_only_opt_out(monkeypatch):
+    monkeypatch.setenv("NO_COLOR", "1")
     assert cli.supports_color() is False
+    assert cli.color("x", cli.Colors.RED) == "x"
+
+
+@pytest.mark.parametrize("args", [("help",), ("about",)])
+def test_help_and_about_are_fully_colored(args):
+    code, out, _ = invoke_raw(*args)
+    assert code == 0
+    assert_every_line_colored(out)
+
+
+@pytest.mark.parametrize("args", [
+    ("127.0.0.1", "-c", "0"), ("127.0.0.1", "--https"), ("range",),
+    ("range", "10.0.0.9-1"), ("trace",), ("127.0.0.1", "-p", "70000"),
+])
+def test_error_messages_are_colored(args):
+    code, out, err = invoke_raw(*args)
+    assert code == 1
+    assert_every_line_colored(err)
+
+
+def test_range_run_output_is_fully_colored(monkeypatch):
+    monkeypatch.setattr(cli, "probe_icmp", lambda ip, timeout: (
+        ("UP", 0.0, 64, "") if ip.endswith((".10", ".11")) else DOWN))
+    monkeypatch.setattr(cli.time, "sleep", lambda _: None)
+    code, out, _ = invoke_raw("range", "192.168.1.10-13", "-c", "2")
+    assert code == 0
+    assert_every_line_colored(out)
+
+
+def test_tcp_range_output_is_fully_colored(monkeypatch):
+    monkeypatch.setattr(cli, "probe_tcp", lambda ip, port, timeout: (
+        ("OPEN", 1.5, "") if ip.endswith(".10") else
+        ("CLOSED", 2.0, "") if ip.endswith(".11") else ("TIMEOUT", None, "Connection timed out")))
+    code, out, _ = invoke_raw("range", "192.168.1.10-12", "-p", "22")
+    assert code == 0
+    assert_every_line_colored(out)
+
+
+def test_status_colors_are_logical():
+    assert cli.status_color("UP") == cli.Colors.GREEN
+    assert cli.status_color("OPEN") == cli.Colors.GREEN
+    assert cli.status_color("CLOSED") == cli.Colors.YELLOW  # host answered
+    for failed in ("DOWN", "TIMEOUT", "ERROR"):
+        assert cli.status_color(failed) == cli.Colors.RED
+
+
+def test_multi_round_range_explains_attempt_count(monkeypatch):
+    monkeypatch.setattr(cli, "probe_icmp", lambda ip, timeout: (
+        ("UP", 1.0, 64, "") if ip.endswith((".10", ".11")) else DOWN))
+    monkeypatch.setattr(cli.time, "sleep", lambda _: None)
+    code, out, _ = invoke("range", "192.168.1.10-13", "-c", "2")
+    assert code == 0
+    assert "Round 1/2" in out and "Round 2/2" in out
+    assert "Round 1: answered = 2, no answer = 2 (of 4 hosts)" in out
+    assert "Range summary (4 hosts, 2 rounds):" in out
+    assert "Answered in every round = 2, In some rounds = 0, Never = 2" in out
+    assert "Attempted = 8 (4 hosts x 2 rounds), Connected = 4, Failed = 4 (50.00%)" in out
+
+
+def test_range_summary_counts_intermittent_hosts():
+    stats = cli.new_stats()
+    for ok in (True, True):
+        cli.add_stats(stats, ok, 1.0, host="10.0.0.1")
+    for ok in (True, False):
+        cli.add_stats(stats, ok, 1.0, host="10.0.0.2")
+    for ok in (False, False):
+        cli.add_stats(stats, ok, None, host="10.0.0.3")
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        cli.print_connection_statistics(stats)
+    text = strip_ansi(out.getvalue())
+    assert "Answered in every round = 1, In some rounds = 1, Never = 1" in text
+    assert "Attempted = 6 (3 hosts x 2 rounds), Connected = 3, Failed = 3" in text
+
+
+def test_single_round_range_has_no_round_noise(monkeypatch):
+    monkeypatch.setattr(cli, "probe_icmp", lambda ip, timeout: ("UP", 1.0, 64, ""))
+    _, out, _ = invoke("range", "192.168.1.10-12")
+    assert "Round" not in out and "Range summary" not in out
+    assert "Attempted = 3, Connected = 3, Failed = 0 (0.00%)" in out
+
+
+def test_statistics_show_na_instead_of_fake_zero_times(monkeypatch):
+    monkeypatch.setattr(cli, "probe_icmp", lambda ip, timeout: DOWN)
+    monkeypatch.setattr(cli.time, "sleep", lambda _: None)
+    code, out, _ = invoke("10.0.0.5", "-w", "100")
+    assert code == 2
+    assert "Minimum = n/a, Maximum = n/a, Average = n/a" in out
+    assert "0.00ms" not in out
+
+
+def test_sub_millisecond_reply_is_shown_as_under_one_ms():
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        cli.show_icmp_probe_result("127.0.0.1", "UP", 0.0, 128, "")
+    assert "time=<1ms" in strip_ansi(out.getvalue())
+
+
+def test_icmp_status_codes_are_readable():
+    assert cli.icmp_status_text(11003) == "Destination host unreachable (status 11003)"
+    assert cli.icmp_status_text(99999) == "ICMP error (status 99999)"
+
+
+def test_trace_hop_lines_are_colored_without_changing_text():
+    hop = "  2    <1 ms    <1 ms    <1 ms  10.0.0.1"
+    timeout = "  3     *        *        *     Request timed out."
+    last = "  4    12 ms    11 ms    12 ms  8.8.8.8"
+    for line in (hop, timeout, last):
+        colored = cli.color_trace_line(line, "8.8.8.8", True, True)
+        assert colored != line and strip_ansi(colored) == line
+    assert cli.Colors.RED in cli.color_trace_line(timeout, "8.8.8.8", True, True)
+    # destination is green, an intermediate router cyan
+    assert f"{cli.Colors.GREEN}8.8.8.8" in cli.color_trace_line(last, "8.8.8.8", True, True)
+    assert f"{cli.Colors.CYAN}10.0.0.1" in cli.color_trace_line(hop, "8.8.8.8", True, True)
+    # heading before the first hop is cyan, summary after the last hop green
+    assert cli.color_trace_line("Tracing route to x", "8.8.8.8", False, False).startswith(cli.Colors.CYAN)
+    assert cli.color_trace_line("Trace complete.", "8.8.8.8", False, True).startswith(cli.Colors.GREEN)
+    assert cli.color_trace_line("", "8.8.8.8", False, False) == ""
+
+
+def test_tcp_trace_hop_row_is_colored_and_aligned():
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        cli.print_trace_hop(1, "10.0.0.1", 1.25, "TTL_EXCEEDED")
+        cli.print_trace_hop(2, None, None, "TIMEOUT")
+    first, second = out.getvalue().splitlines()
+    assert_every_line_colored(first + "\n" + second)
+    assert strip_ansi(first).startswith("1    10.0.0.1")
+    assert len(strip_ansi(first).split("TTL_EXCEEDED")[0]) == len(strip_ansi(second).split("TIMEOUT")[0])
 
 
 def test_native_icmp_reply_parsed_without_locale(monkeypatch):
@@ -111,13 +268,12 @@ def test_native_icmp_host_unreachable_is_down_not_runtime_error(monkeypatch):
     assert cli._probe_icmp_windows("8.8.8.8", 800)[0] == "DOWN"
 
 
-def test_range_recovers_and_stops_after_success(monkeypatch):
+DOWN = ("DOWN", None, None, "No reply")
+
+
+def test_single_host_retry_recovers_and_stops_after_success(monkeypatch):
     tries = []
-    answers = [
-        ("DOWN", None, None, "No reply"),
-        ("DOWN", None, None, "No reply"),
-        ("UP", 1.0, 126, ""),
-    ]
+    answers = [DOWN, ("UP", 1.0, 126, "")]
 
     def fake_probe(ip, timeout):
         tries.append(timeout)
@@ -125,29 +281,86 @@ def test_range_recovers_and_stops_after_success(monkeypatch):
 
     monkeypatch.setattr(cli, "probe_icmp", fake_probe)
     monkeypatch.setattr(cli.time, "sleep", lambda _: None)
-    assert cli.probe_icmp_range_host("10.138.70.151", 4000) == (*answers[-1], 3)
-    assert tries == [800, 1200, 2000]
+    assert cli.probe_icmp_with_retries("10.0.0.5", 4000) == (*answers[-1], 2)
+    assert tries == [1000, 2000]
 
 
-def test_range_down_after_four_attempts(monkeypatch):
+def test_single_host_down_after_all_attempts(monkeypatch):
     tries = []
-    monkeypatch.setattr(cli, "probe_icmp", lambda ip, timeout: (
-        tries.append(timeout) or "DOWN", None, None, "No reply"
-    ))
+    monkeypatch.setattr(cli, "probe_icmp", lambda ip, timeout: (tries.append(timeout), DOWN)[1])
     monkeypatch.setattr(cli.time, "sleep", lambda _: None)
-    result = cli.probe_icmp_range_host("10.138.70.151", 4000)
-    assert result == ("DOWN", None, None, "No reply", 4)
-    assert tries == [800, 1200, 2000, 4000]
+    assert cli.probe_icmp_with_retries("10.0.0.5", 4000) == (*DOWN, 3)
+    assert tries == [1000, 2000, 4000]
 
 
 def test_timeout_override_is_cap(monkeypatch):
     tries = []
-    monkeypatch.setattr(cli, "probe_icmp", lambda ip, timeout: (
-        tries.append(timeout) or "DOWN", None, None, "No reply"
-    ))
+    monkeypatch.setattr(cli, "probe_icmp", lambda ip, timeout: (tries.append(timeout), DOWN)[1])
     monkeypatch.setattr(cli.time, "sleep", lambda _: None)
-    cli.probe_icmp_range_host("127.0.0.1", 500)
-    assert tries == [500, 500, 500, 500]
+    cli.probe_icmp_with_retries("127.0.0.1", 500)
+    assert tries == [500, 500, 500]
+
+
+def test_single_host_only_first_round_retries(monkeypatch):
+    calls = []
+    answers = iter([DOWN, ("UP", 1.0, 64, ""), DOWN])
+
+    def fake_probe(ip, timeout):
+        calls.append(timeout)
+        return next(answers)
+
+    monkeypatch.setattr(cli, "probe_icmp", fake_probe)
+    monkeypatch.setattr(cli.time, "sleep", lambda _: None)
+    code, out, _ = invoke("10.0.0.5", "-c", "2")
+    assert code == 0
+    assert "recovered on attempt 2/3" in out
+    # Round 1: retried (1000, 2000). Round 2: exactly one echo with the full timeout.
+    assert calls == [1000, 2000, 4000]
+    assert "Attempted = 2, Connected = 1, Failed = 1" in out
+
+
+def test_range_scan_retries_only_silent_hosts_in_passes(monkeypatch):
+    seen = []  # (ip, timeout) in call order
+
+    def fake_probe(ip, timeout):
+        seen.append((ip, timeout))
+        if ip.endswith(".10"):
+            return "UP", 1.0, 64, ""
+        if ip.endswith(".11") and timeout >= 1200:
+            return "UP", 2.0, 64, ""  # answers on the second pass
+        return DOWN
+
+    monkeypatch.setattr(cli, "probe_icmp", fake_probe)
+    monkeypatch.setattr(cli.time, "sleep", lambda _: None)
+    ips = ["192.168.1.10", "192.168.1.11", "192.168.1.12"]
+    results = cli.scan_icmp_range(ips, 4000, workers=1)
+    assert results["192.168.1.10"] == ("UP", 1.0, 64, "", 1)
+    assert results["192.168.1.11"] == ("UP", 2.0, 64, "", 2)
+    assert results["192.168.1.12"] == (*DOWN, 4)
+    assert [t for ip, t in seen if ip.endswith(".10")] == [800]
+    assert [t for ip, t in seen if ip.endswith(".11")] == [800, 1200]
+    assert [t for ip, t in seen if ip.endswith(".12")] == [800, 1200, 2000, 4000]
+
+
+def test_range_scan_timeout_override_is_cap(monkeypatch):
+    seen = []
+    monkeypatch.setattr(cli, "probe_icmp", lambda ip, timeout: (seen.append(timeout), DOWN)[1])
+    monkeypatch.setattr(cli.time, "sleep", lambda _: None)
+    cli.scan_icmp_range(["127.0.0.1"], 500)
+    assert seen == [500, 500, 500, 500]
+
+
+def test_range_scan_error_is_final(monkeypatch):
+    seen = []
+    monkeypatch.setattr(cli, "probe_icmp", lambda ip, timeout: (
+        seen.append(timeout), ("ERROR", None, None, "boom"))[1])
+    monkeypatch.setattr(cli.time, "sleep", lambda _: None)
+    assert cli.scan_icmp_range(["127.0.0.1"], 4000)["127.0.0.1"] == ("ERROR", None, None, "boom", 1)
+    assert seen == [800]
+
+
+def test_range_scan_empty():
+    assert cli.scan_icmp_range([], 4000) == {}
 
 
 def test_range_concurrency_preserves_output_order(monkeypatch):
@@ -155,14 +368,42 @@ def test_range_concurrency_preserves_output_order(monkeypatch):
 
     def fake_probe(ip, timeout):
         observed.append(ip)
-        return "UP", 2.0, 64, "", 1
+        return "UP", 2.0, 64, ""
 
-    monkeypatch.setattr(cli, "probe_icmp_range_host", fake_probe)
+    monkeypatch.setattr(cli, "probe_icmp", fake_probe)
     code, out, _ = invoke("range", "192.168.1.10-13")
     assert code == 0
-    assert out.index("192.168.1.10") < out.index("192.168.1.11")
+    positions = [out.index(f"192.168.1.{n}") for n in (10, 11, 12, 13)]
+    assert positions == sorted(positions)
     assert "Attempted = 4" in out
     assert len(observed) == 4
+
+
+def test_tcp_range_is_parallel_and_ordered(monkeypatch):
+    def fake_probe(ip, port, timeout):
+        if ip.endswith(".11"):
+            return "CLOSED", 3.0, ""
+        if ip.endswith(".12"):
+            return "TIMEOUT", None, "Connection timed out"
+        return "OPEN", 1.5, ""
+
+    monkeypatch.setattr(cli, "probe_tcp", fake_probe)
+    code, out, _ = invoke("range", "192.168.1.10-13", "-p", "3389")
+    assert code == 0
+    positions = [out.index(f"192.168.1.{n}:3389") for n in (10, 11, 12, 13)]
+    assert positions == sorted(positions)
+    assert "OPEN" in out and "CLOSED" in out and "TIMEOUT" in out
+    assert "Attempted = 4, Connected = 2, Failed = 2" in out
+
+
+def test_retry_notes_keep_colors(monkeypatch):
+    monkeypatch.setattr(cli, "supports_color", lambda: True)
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        cli.show_icmp_probe_result("10.0.0.5", "UP", 1.0, 64, "", attempts=2, max_attempts=3)
+    text = out.getvalue()
+    assert cli.Colors.GREEN in text and cli.Colors.CYAN in text
+    assert cli.Colors.YELLOW in text and "recovered on attempt 2/3" in text
 
 
 def test_dns_failure_exit_one(monkeypatch):

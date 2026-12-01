@@ -55,7 +55,9 @@ Range ICMP checks are fast when a device answers immediately, but cautious about
 3. If still unanswered, retry after 350 ms with up to **2000 ms**.
 4. If still unanswered, retry after 500 ms with the full timeout (**4000 ms** by default).
 
-The first successful response marks the host `UP`; no more attempts are sent to it. An initially missed reply that later succeeds appears as `recovered on attempt 2/4`, for example. To avoid large delays, at most **8** range IPs are checked concurrently; output remains in IP order.
+The first successful response marks the host `UP`; no more attempts are sent to it. An initially missed reply that later succeeds appears as `recovered on attempt 2/4`, for example. The scan runs in passes: each pass probes all still-silent IPs in parallel (at most **64** at a time), then pauses briefly so ARP caches can fill. Output is printed in IP order once the scan finishes. A completely empty `/24` takes about 30 seconds. `range ... -p PORT` (TCP) is also parallel, without retries.
+
+A single host (`taping 8.8.8.8`) uses the same idea on its first check: a lost first echo is retried (up to 3 attempts) instead of being reported as `DOWN`. Later checks with `-t` or `-c` send one echo each, so real packet loss stays visible.
 
 A custom `-w` limits **each** retry's timeout. When `-c` or `-t` is used with a range, every round repeats the range checks. Each IP counts **once per round** in the final connection statistics, regardless of retries.
 

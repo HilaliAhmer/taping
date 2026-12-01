@@ -8,9 +8,19 @@ The format is based on the principles of Keep a Changelog, and the project uses 
 
 ### Added
 
+- Single-host ICMP now retries lost echoes (up to 3 attempts) on the first check of a run, so a dropped first packet is no longer reported as `DOWN`. Later checks (`-t`, `-c`) send one echo, so real packet loss stays visible.
+- TCP range checks (`range ... -p PORT`) now run in parallel.
+
 ### Changed
 
+- Range ICMP scans run in passes: every pass probes all still-silent IPs in parallel, then pauses so ARP caches fill. Concurrency raised from 8 to 64. A fully empty /24 now takes about 30 seconds instead of several minutes.
+- Every line of output is now colored, including help, about, statistics, trace output and error messages (stderr). Meaning: green = ok, red = failed, yellow = headings/closed port/warnings, cyan = measured values, magenta = TTL, blue = hop numbers, gray = labels. Colors also stay on when output is piped or redirected; only the standard `NO_COLOR` environment variable turns them off. A closed TCP port (host answered) is yellow instead of red.
+- Range runs with `-c`/`-t` print a header and a summary per round, and the final summary states how many hosts answered in every round, in some rounds or never. `Attempted` now explains itself, e.g. `Attempted = 508 (254 hosts x 2 rounds)`.
+- Windows ICMP status codes are shown as text (for example `Destination host unreachable (status 11003)`).
+
 ### Fixed
+
+- Statistics no longer print made-up `0.00ms` times when nothing answered (`n/a`), and sub-millisecond replies are shown as `<1ms` consistently in result lines and statistics.
 
 ### Removed
 
