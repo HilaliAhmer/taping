@@ -91,13 +91,16 @@ On Windows, TAPING uses the native `IcmpSendEcho` API for ICMP ping, avoiding la
 
 ### Windows standalone (no Python needed)
 
-Download `taping-windows-x64.zip` and `install.ps1` from the [GitHub Releases page](https://github.com/HilaliAhmer/taping/releases/latest). The installer (v0.3.2 and later) also downloads `SHA256SUMS` and checks the archive's SHA-256 hash before extraction.
+Download only `install.ps1` from the [GitHub Releases page](https://github.com/HilaliAhmer/taping/releases/latest) (under *Assets*). The installer downloads `taping-windows-x64.zip` and `SHA256SUMS` from the latest release itself and checks the archive's SHA-256 hash before extraction; nothing is installed if the hash does not match.
 
-To run the installer after inspecting its contents:
+Open the file in a text editor to inspect it, then run it from the folder where you saved it (for example Downloads):
 
 ```powershell
+cd $HOME\Downloads
 powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
 ```
+
+If PowerShell says the `-File` argument does not exist, you are in a different folder than the one that contains `install.ps1`.
 
 The updated installer installs for the current user under `%LOCALAPPDATA%\Programs\taping` and adds that directory to your **User PATH**. Close and reopen the terminal, then run:
 
