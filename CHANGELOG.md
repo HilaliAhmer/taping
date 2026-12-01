@@ -6,6 +6,12 @@ The format is based on the principles of Keep a Changelog, and the project uses 
 
 ## [Unreleased]
 
+---
+
+## 0.3.4 — 2026-12-01
+
+Installer release: the program itself is unchanged since 0.3.3. Users of the 0.3.3 installer (which installed into `%LOCALAPPDATA%\Programs\taping`) are moved to `C:\taping` automatically when they run the 0.3.4 installer.
+
 ### Changed
 
 - `install.ps1` now always installs into the fixed folder `C:\taping`, wherever the script itself was saved. If `C:\taping` cannot be created it falls back to `%LOCALAPPDATA%\Programs\taping` and says so.

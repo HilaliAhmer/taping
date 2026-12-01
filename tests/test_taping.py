@@ -1,4 +1,4 @@
-"""Offline regression tests for TAPING v0.3.3."""
+"""Offline regression tests for TAPING v0.3.4."""
 
 import contextlib
 import ctypes

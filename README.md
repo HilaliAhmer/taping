@@ -5,7 +5,7 @@
 
 **TAPING** is a small command-line network diagnostic tool for Windows and Linux. It checks IPv4 reachability, TCP ports, IPv4 ranges, and network routes — without a long list of special-purpose switches.
 
-> **Version note:** This README describes **v0.3.3**. Until the v0.3.3 GitHub Release is published, the **latest release installer may still install v0.3.1**, which has no `trace` command and none of the retry, range and color improvements. Check your version with `taping about`.
+> **Version note:** This README describes **v0.3.4**. Until the v0.3.4 GitHub Release is published, the latest release may still be an older one (v0.3.3 installs into `%LOCALAPPDATA%\Programs\taping` instead of `C:\taping`; v0.3.1 has no `trace` command and none of the retry, range and color improvements). Check your version with `taping about`.
 
 ## Quick start
 
