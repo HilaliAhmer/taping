@@ -23,6 +23,14 @@
   };
   var T = STRINGS[(document.documentElement.lang || "en").slice(0, 2)] || STRINGS.en;
 
+  /* ---------- sticky header: a thin line appears once the page scrolls ---------- */
+  var topbar = document.querySelector(".topbar");
+  if (topbar) {
+    var onScroll = function () { topbar.classList.toggle("stuck", window.scrollY > 4); };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+  }
+
   /* ---------- theme toggle ---------- */
   var themeButton = document.getElementById("theme");
   if (themeButton) {

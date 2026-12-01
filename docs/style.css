@@ -112,9 +112,17 @@ code, pre, kbd { font-family: var(--mono); }
 .wrap { width: min(1140px, 100% - 2.5rem); margin-inline: auto; }
 
 /* ---------- header ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  border-bottom: 1px solid transparent;
+  transition: border-color 0.2s;
+}
+.topbar.stuck { border-bottom-color: var(--line); }
 .top {
   display: flex; align-items: center; gap: 1.5rem;
-  padding: 1.1rem 0;
+  padding: 0.8rem 0;
 }
 .brand { display: inline-flex; align-items: center; gap: 0.6rem; color: var(--ink); text-decoration: none; font: 400 1.6rem/1 var(--serif); letter-spacing: 0.01em; }
 .brand:hover { color: var(--ink); }
