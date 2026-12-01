@@ -91,33 +91,41 @@ On Windows, TAPING uses the native `IcmpSendEcho` API for ICMP ping, avoiding la
 
 ### Windows standalone (no Python needed)
 
-Download only `install.ps1` from the [GitHub Releases page](https://github.com/HilaliAhmer/taping/releases/latest) (under *Assets*). The installer downloads `taping-windows-x64.zip` and `SHA256SUMS` from the latest release itself and checks the archive's SHA-256 hash before extraction; nothing is installed if the hash does not match.
+TAPING always lives in the folder **`C:\taping`**. The installer puts it there and adds it to your user PATH (no administrator rights needed), so you can type `taping` in any CMD or PowerShell window. The commands below are identical in **CMD and PowerShell**; use whichever you like.
 
-Open the file in a text editor to inspect it, then run it from the folder where you saved it (for example Downloads):
+**1. Create the folder** `C:\taping` (File Explorer: open `C:`, *New folder*, name it `taping`), or run:
 
-```powershell
-cd $HOME\Downloads
-powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
+```
+mkdir C:\taping
 ```
 
-If PowerShell says the `-File` argument does not exist, you are in a different folder than the one that contains `install.ps1`.
+**2. Download `install.ps1`** from the [GitHub Releases page](https://github.com/HilaliAhmer/taping/releases/latest) (under *Assets*) and save it **in `C:\taping`**. You only need this one file; the installer downloads `taping-windows-x64.zip` and `SHA256SUMS` itself and checks the archive's SHA-256 hash before installing. Nothing is installed if the hash does not match. You can open `install.ps1` in Notepad first to read it.
 
-The updated installer installs for the current user under `%LOCALAPPDATA%\Programs\taping` and adds that directory to your **User PATH**. Close and reopen the terminal, then run:
+**3. Run it:**
 
-```powershell
+```
+powershell -NoProfile -ExecutionPolicy Bypass -File C:\taping\install.ps1
+```
+
+If you saved `install.ps1` somewhere else, put its full path (in quotes) after `-File`, for example `-File "C:\Users\YourName\Downloads\install.ps1"`. TAPING is installed into `C:\taping` either way.
+
+**4. Open a NEW CMD or PowerShell window** (windows that were already open do not see the new PATH) and run:
+
+```
 taping about
 taping help
 ```
 
-For **manual installation**, extract the ZIP file to a directory such as `%LOCALAPPDATA%\Programs\taping` and add that directory to PATH. If an old copy remains under `C:\taping`, use `where.exe taping` to check which one takes priority.
+What the installer does besides copying `taping.exe`:
 
-**Existing installs:** run the installer from the newest release again; it replaces the old files and puts the new folder first on your User PATH. The installer cannot update to a release that has not been published. Without a release, Python users can update straight from `main`:
+- Adds `C:\taping` to the front of your user PATH exactly once, without damaging the other entries, and tells Windows about the change.
+- Removes the PATH entry and files of an older per-user install under `%LOCALAPPDATA%\Programs\taping`, if present.
+- Warns you if another `taping.exe` (for example an old copy in another folder or a Python `Scripts` folder) would still run first. Check with `where.exe taping`.
+- If `C:\taping` cannot be created on your PC (locked-down systems), it installs to `%LOCALAPPDATA%\Programs\taping` instead and says so.
 
-```powershell
-python -m pip install --upgrade git+https://github.com/HilaliAhmer/taping.git
-```
+**Updating:** run step 3 again. It replaces the old files with the newest release (close any running `taping` first). The installer cannot update to a release that has not been published yet.
 
-If `taping about` still shows an old version afterwards, an older copy (for example `C:\taping\taping.exe`) is first on PATH; check with `where.exe taping`.
+For a **manual installation**, extract the ZIP so that `taping.exe` ends up at `C:\taping\taping.exe` (the ZIP contains a `taping` folder, so extracting it into `C:\` is enough) and add `C:\taping` to your PATH yourself.
 
 ### Python development install
 
@@ -136,9 +144,10 @@ On Linux, create the environment with `python3 -m venv .venv`, activate with `so
 
 ## Updating and troubleshooting
 
-- **Update standalone:** download and run the installer for the newly published release, or replace your standalone files manually.
-- **Command not found:** reopen the terminal, then run `where.exe taping` (Windows) or `command -v taping` (Linux).
-- **Old version runs:** check `taping about` and the executable locations on PATH. A standalone executable is independent of the Python source files you just edited.
+- **Update standalone:** run the installer again (see *Windows standalone*, step 3).
+- **Command not found:** open a **new** terminal window, then run `where.exe taping` (Windows) or `command -v taping` (Linux). Windows that were open during the installation do not see the new PATH.
+- **Old version runs:** `where.exe taping` lists every `taping.exe` on your PATH in the order Windows uses them; the first one wins. The installer warns about this too. Delete or rename the old `taping.exe` that comes first (for example one in a Python `Scripts` folder). A standalone executable is independent of the Python source files you just edited.
+- **The installer says it cannot copy files:** `taping` is still running (for example `taping 8.8.8.8 -t`). Close it and run the installer again.
 - **TCP trace reports permission denied:** run an elevated Windows terminal or use root/CAP_NET_RAW on Linux. Network policy may still block raw socket capture.
 - **ICMP says DOWN but TCP works:** try `taping example.com -p 443`; some destinations block ICMP.
 - **Security software blocks the installer:** do not disable endpoint protections. Download the official release manually and request your security team's review.
@@ -153,7 +162,13 @@ On Linux, create the environment with `python3 -m venv .venv`, activate with `so
 
 ## Uninstall
 
-For the updated standalone installer, remove `%LOCALAPPDATA%\Programs\taping` and remove its entry from your User PATH. Older installations might be under `C:\taping`. For pip installs:
+For the Windows standalone installation, run the installer with `-Uninstall`. It removes TAPING's files and its PATH entry (only TAPING's own files; `install.ps1` itself stays in `C:\taping` until you delete the folder):
+
+```
+powershell -NoProfile -ExecutionPolicy Bypass -File C:\taping\install.ps1 -Uninstall
+```
+
+For pip installs:
 
 ```powershell
 python -m pip uninstall taping

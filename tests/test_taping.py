@@ -89,6 +89,42 @@ def test_invalid_args_are_stderr_and_exit_one(args):
     assert err.strip()
 
 
+REPO_ROOT = __import__("pathlib").Path(__file__).resolve().parents[1]
+INSTALLER = REPO_ROOT / "scripts" / "install.ps1"
+
+
+def test_installer_uses_fixed_folder_and_safe_path_editing():
+    text = INSTALLER.read_text(encoding="utf-8")
+    assert text.isascii(), "keep install.ps1 ASCII-only: Windows PowerShell 5.1 reads BOM-less files as ANSI"
+    assert "$PreferredDir = 'C:\\taping'" in text
+    assert "param([switch]$Uninstall)" in text
+    # PATH is written to the registry as REG_EXPAND_SZ; SetEnvironmentVariable would flatten %VARS%.
+    assert "RegistryValueKind]::ExpandString" in text
+    assert "SetEnvironmentVariable(" not in text  # (the comment explaining why is fine)
+    assert "DoNotExpandEnvironmentNames" in text
+    assert "SendMessageTimeout" in text  # broadcasts the environment change
+
+
+def test_readme_install_steps_work_in_cmd_and_powershell():
+    readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    section = readme.split("## Installation", 1)[1].split("### Python development install", 1)[0]
+    assert "C:\\taping" in section
+    assert "-File C:\\taping\\install.ps1" in section
+    assert "$HOME" not in section and "cd " not in section, "PowerShell-only syntax breaks in cmd.exe"
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="needs Windows PowerShell")
+def test_installer_parses_in_windows_powershell():
+    import subprocess
+    command = (
+        "$e = $null; [void][System.Management.Automation.Language.Parser]::ParseFile("
+        f"'{INSTALLER}', [ref]$null, [ref]$e); if ($e.Count) {{ $e | ForEach-Object Message; exit 1 }}"
+    )
+    result = subprocess.run(["powershell.exe", "-NoProfile", "-Command", command],
+                            capture_output=True, text=True, errors="replace")
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
 def test_help_has_only_supported_flags():
     code, out, _ = invoke("help")
     assert code == 0

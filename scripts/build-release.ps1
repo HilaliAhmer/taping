@@ -44,8 +44,12 @@ foreach ($name in @('README.md', 'LICENSE', 'NOTICE')) {
 @'
 TAPING Windows Standalone
 
-1. Extract the archive into a folder.
-2. Add that folder to PATH (or use the included verified install.ps1).
+Recommended: use install.ps1 from the GitHub Releases page. It installs TAPING
+into C:\taping, adds it to your PATH and verifies the SHA-256 hash.
+
+Manual installation:
+1. Extract the archive into C:\ so that C:\taping\taping.exe exists.
+2. Add C:\taping to your PATH.
 3. Open a new CMD or PowerShell.
 4. Run: taping help
 

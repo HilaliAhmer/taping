@@ -6,6 +6,17 @@ The format is based on the principles of Keep a Changelog, and the project uses 
 
 ## [Unreleased]
 
+### Changed
+
+- `install.ps1` now always installs into the fixed folder `C:\taping`, wherever the script itself was saved. If `C:\taping` cannot be created it falls back to `%LOCALAPPDATA%\Programs\taping` and says so.
+- The user PATH is edited safely in the registry: `C:\taping` is put first exactly once (case and trailing-backslash duplicates are merged), entries such as `%USERPROFILE%\bin` stay unexpanded, the registry value stays `REG_EXPAND_SZ`, and Windows is notified so new windows see the change.
+- The installer removes the PATH entry and files of an older per-user install, warns when another `taping.exe` would still run first (system PATH is searched before the user PATH), and gives a clear message when `taping.exe` is still running during an update or when the download is blocked.
+- README: one set of commands that works in both CMD and PowerShell (no `$HOME`, no `cd`), with `C:\taping` as the documented location; `build-release.ps1`'s `README.txt` follows the same rule.
+
+### Added
+
+- `install.ps1 -Uninstall` removes TAPING's files and its PATH entry.
+
 ---
 
 ## 0.3.3 — 2026-12-01
