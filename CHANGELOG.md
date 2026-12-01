@@ -6,6 +6,10 @@ The format is based on the principles of Keep a Changelog, and the project uses 
 
 ## [Unreleased]
 
+### Added
+
+- Project website in `docs/` for GitHub Pages (`https://hilaliahmer.github.io/taping/`): a single page with an animated subnet-scan illustration, command examples in taping's real colors, the install steps, a reference and the paping acknowledgement. Free to host, HTTPS by default, light and dark theme, works on phones. Fully self-contained: self-hosted fonts (including the Latin Extended subset, so Turkish letters render in the site's own typefaces), no trackers and no third-party requests. Available in English and Turkish (`docs/tr/`), with a language switch in the header and `hreflang` links for search engines.
+
 ### Changed
 
 - README: acknowledgement that the TCP port ping mode was inspired by `paping` by Mike Lovell (MIT).

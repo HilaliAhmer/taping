@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>taping: ping, TCP ports, IP ranges and traceroute in one command</title>
+<meta name="description" content="TAPING is a small, colorful network diagnostic tool for Windows and Linux: ICMP ping, TCP port tests, IPv4 range scans and traceroute in one command. Free and open source (MIT).">
+<meta name="theme-color" content="#15110e">
+<link rel="canonical" href="https://hilaliahmer.github.io/taping/">
+<link rel="alternate" hreflang="en" href="https://hilaliahmer.github.io/taping/">
+<link rel="alternate" hreflang="tr" href="https://hilaliahmer.github.io/taping/tr/">
+<link rel="alternate" hreflang="x-default" href="https://hilaliahmer.github.io/taping/">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:type" content="website">
+<meta property="og:title" content="taping: ping, TCP ports, IP ranges and traceroute in one command">
+<meta property="og:description" content="A small, colorful network diagnostic tool for Windows and Linux. Free and open source.">
+<meta property="og:url" content="https://hilaliahmer.github.io/taping/">
+<link rel="preload" href="fonts/InstrumentSerif-normal-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script>
+  // Set the theme before first paint so there is no flash.
+  (function () {
+    document.documentElement.classList.add("js");
+    try { var t = localStorage.getItem("taping-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}
+  })();
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "TAPING",
+  "inLanguage": "en",
+  "applicationCategory": "UtilitiesApplication",
+  "operatingSystem": "Windows, Linux",
+  "description": "ICMP ping, TCP port tests, IPv4 range scans and traceroute in one command-line tool.",
+  "license": "https://github.com/HilaliAhmer/taping/blob/main/LICENSE",
+  "codeRepository": "https://github.com/HilaliAhmer/taping",
+  "author": { "@type": "Person", "name": "Selahattin Açıkgöz" },
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+}
+</script>
+</head>
+<body id="top">
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="#top" aria-label="taping, back to top">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="1" y="1" width="6" height="6" rx="1" fill="#6bd68f"/><rect x="9" y="1" width="6" height="6" rx="1" fill="#3f352b"/><rect x="17" y="1" width="6" height="6" rx="1" fill="#6bd68f"/>
+        <rect x="1" y="9" width="6" height="6" rx="1" fill="#3f352b"/><rect x="9" y="9" width="6" height="6" rx="1" fill="#6bd68f" stroke="#f3c552" stroke-width="1.6"/><rect x="17" y="9" width="6" height="6" rx="1" fill="#3f352b"/>
+        <rect x="1" y="17" width="6" height="6" rx="1" fill="#6bd68f"/><rect x="9" y="17" width="6" height="6" rx="1" fill="#ff7468"/><rect x="17" y="17" width="6" height="6" rx="1" fill="#3f352b"/>
+      </svg>
+      <span>taping</span>
+    </a>
+    <nav aria-label="Primary">
+      <a href="#commands">Commands</a>
+      <a href="#how">How it works</a>
+      <a href="#install">Install</a>
+      <a href="#reference">Reference</a>
+    </nav>
+    <div class="top-actions">
+      <a class="chip" href="tr/index.html" hreflang="tr" lang="tr" title="Türkçe" aria-label="Türkçe sürüm">TR</a>
+      <a class="chip" href="https://github.com/HilaliAhmer/taping">GitHub</a>
+      <button id="theme" type="button" aria-label="Switch between dark and light theme" title="Switch theme">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
+      </button>
+    </div>
+  </header>
+</div>
+
+<main id="main" class="wrap">
+
+  <div class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow">Network diagnostics · Windows &amp; Linux</p>
+      <h1 aria-label="taping">ta<em>ping</em></h1>
+      <p class="lede">Ping a host, test a TCP port, sweep an IP range or trace a route. One command, one clear answer, in colors that mean something.</p>
+      <ul class="facts">
+        <li>One ~9&nbsp;MB executable</li>
+        <li>No Python needed</li>
+        <li>Installs without admin rights</li>
+        <li>MIT licensed</li>
+      </ul>
+      <div class="cta">
+        <a class="btn primary" href="#install">Install on Windows</a>
+        <a class="btn" href="https://github.com/HilaliAhmer/taping">View on GitHub</a>
+      </div>
+      <p class="versionline">Latest release: <a id="ver" href="https://github.com/HilaliAhmer/taping/releases/latest">v0.3.4</a></p>
+      <div class="cmd"><code>taping range 10.0.0.1-254 -c 2</code><button class="copy" type="button" data-copy="taping range 10.0.0.1-254 -c 2">Copy</button></div>
+    </div>
+
+    <figure class="map" aria-labelledby="map-cap">
+      <div class="term-bar"><span class="prompt">$</span> taping range 10.0.0.1-254 <span class="cursor" aria-hidden="true"></span></div>
+      <div class="grid" id="grid" role="img" aria-label="Animated illustration of a /24 network of 254 hosts scanned in four passes. Hosts that answer turn green, hosts that only answer on a retry turn green with an amber ring, and silent hosts turn red."></div>
+      <div class="status"><span>pass <b id="m-pass">1</b>/4</span><span id="m-count">answered 0 of 254</span></div>
+      <ul class="legend" aria-hidden="true">
+        <li><i class="l-up"></i>answered</li>
+        <li><i class="l-rec"></i>recovered on retry</li>
+        <li><i class="l-down"></i>no reply</li>
+        <li><i class="l-idle"></i>probing</li>
+      </ul>
+      <figcaption id="map-cap">Illustration, not real data: a /24 scan in four passes. Only silent hosts are probed again.</figcaption>
+    </figure>
+  </div>
+
+  <section id="commands" class="reveal">
+    <p class="kicker">Commands</p>
+    <h2>One tool, <em>four jobs</em></h2>
+    <p class="sub">Everything starts with <code>taping</code>. The same options (<code>-c</code>, <code>-t</code>, <code>-w</code>, <code>-p</code>) work the same way everywhere.</p>
+
+    <div class="cards">
+      <article class="card">
+        <span class="tag">ICMP ping</span>
+        <h3>Is the host alive?</h3>
+        <p>A readable timestamp, the time, and the TTL for every reply. A lost first packet is retried, not reported as down.</p>
+<pre class="term" tabindex="0"><span class="dim">&gt;</span> <span class="ink">taping 10.0.0.3 -c 3</span>
+<span class="dim">2026-12-01 10:21:04.118</span>  <span class="ok">10.0.0.3   UP</span>  <span class="dim">time=</span><span class="val">&lt;1ms</span> <span class="dim">TTL=</span><span class="ttl">127</span>
+<span class="dim">2026-12-01 10:21:05.117</span>  <span class="ok">10.0.0.3   UP</span>  <span class="dim">time=</span><span class="val">&lt;1ms</span> <span class="dim">TTL=</span><span class="ttl">127</span>
+<span class="dim">2026-12-01 10:21:06.118</span>  <span class="bad">10.0.0.3   DOWN</span> <span class="bad">No reply</span></pre>
+      </article>
+
+      <article class="card">
+        <span class="tag">TCP port</span>
+        <h3>Is the service reachable?</h3>
+        <p>Open, closed (the host answered, the port did not) or filtered. Closed is yellow, because the machine is there.</p>
+<pre class="term" tabindex="0"><span class="dim">&gt;</span> <span class="ink">taping example.com -p 443 -c 3</span>
+<span class="ok">203.0.113.10:443   OPEN</span>     <span class="dim">time=</span><span class="val">21.40ms</span> <span class="dim">protocol=</span><span class="ok">TCP</span>
+<span class="warn">203.0.113.10:23    CLOSED</span>   <span class="warn">Connection refused</span>
+<span class="bad">203.0.113.10:8080  TIMEOUT</span>  <span class="bad">Connection timed out</span></pre>
+      </article>
+
+      <article class="card">
+        <span class="tag">IP range</span>
+        <h3>Who is on this subnet?</h3>
+        <p>Parallel and patient: silent hosts are probed again before they count as down, then you get a summary per round.</p>
+<pre class="term" tabindex="0"><span class="dim">&gt;</span> <span class="ink">taping range 10.0.0.1-5</span>
+<span class="bad">10.0.0.1   DOWN</span>  <span class="bad">No reply</span> <span class="dim">(after 4 attempts)</span>
+<span class="ok">10.0.0.2   UP</span>    <span class="dim">time=</span><span class="val">&lt;1ms</span> <span class="dim">TTL=</span><span class="ttl">127</span> <span class="warn">(recovered on attempt 2/4)</span>
+<span class="ok">10.0.0.3   UP</span>    <span class="dim">time=</span><span class="val">&lt;1ms</span> <span class="dim">TTL=</span><span class="ttl">127</span>
+<span class="dim">Attempted =</span> <span class="val">5</span><span class="dim">, Connected =</span> <span class="ok">2</span><span class="dim">, Failed =</span> <span class="bad">3 (60.00%)</span></pre>
+      </article>
+
+      <article class="card">
+        <span class="tag">Traceroute</span>
+        <h3>Where does the path stop?</h3>
+        <p>ICMP trace with the system tool, or a TCP trace to the real service port, which shows what a firewall lets through.</p>
+<pre class="term" tabindex="0"><span class="dim">&gt;</span> <span class="ink">taping trace 203.0.113.10 -p 443</span>
+<span class="warn">Hop  IP address          Time       Status</span>
+<span class="hop">1</span>    <span class="val">192.168.1.1         </span><span class="ok">0.84ms     </span><span class="val">TTL_EXCEEDED</span>
+<span class="hop">2</span>    <span class="bad">*                   *          TIMEOUT</span>
+<span class="hop">3</span>    <span class="val">203.0.113.10        </span><span class="ok">18.20ms    OPEN</span>
+<span class="ok">Destination reached (TCP/443: OPEN).</span></pre>
+      </article>
+    </div>
+    <p class="note">Example output, shortened for this page. Real lines are wider and use your own addresses.</p>
+  </section>
+
+  <section id="how" class="reveal">
+    <div class="how">
+      <div>
+        <p class="kicker">How it works</p>
+        <h2>Why a <em>lost packet</em> isn't a dead host</h2>
+        <p>The first echo to a host that your PC has not talked to recently is often lost while the network resolves its address. Waiting longer cannot bring a lost packet back. <strong>Sending it again can.</strong></p>
+        <p>So a range scan works in <strong>passes</strong>. Pass one probes every address in parallel. Later passes only probe the ones that stayed silent, with longer waits, after a short pause that lets the neighbor tables fill. A host that answers is never probed again and is marked <strong>recovered</strong> when it needed a retry.</p>
+        <p>A single host gets up to three attempts on its first check. After that, <code>-t</code> and <code>-c</code> send one echo per check, so real packet loss stays visible.</p>
+      </div>
+      <ol class="passes" aria-label="The four passes of a range scan">
+        <li><div class="bar" style="--w:20%"><span><b>Pass 1</b> · up to 800&nbsp;ms · every address, 64 at a time</span></div></li>
+        <li><div class="bar" style="--w:35%"><span><b>Pass 2</b> · up to 1200&nbsp;ms · only the silent ones</span></div></li>
+        <li><div class="bar" style="--w:55%"><span><b>Pass 3</b> · up to 2000&nbsp;ms · only the silent ones</span></div></li>
+        <li><div class="bar" style="--w:100%"><span><b>Pass 4</b> · your full <code>-w</code> timeout (4000&nbsp;ms default)</span></div></li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="install" class="reveal">
+    <p class="kicker">Install</p>
+    <h2>Four steps, <em>no installer wizard</em></h2>
+    <p class="sub">TAPING lives in one folder, <code>C:\taping</code>, and the installer puts it on your user PATH. The commands are the same in CMD and PowerShell.</p>
+
+    <div class="install">
+      <ol class="steps">
+        <li>
+          <div>
+            <h3>Create the folder</h3>
+            <div class="cmd"><code>mkdir C:\taping</code><button class="copy" type="button" data-copy="mkdir C:\taping">Copy</button></div>
+          </div>
+        </li>
+        <li>
+          <div>
+            <h3>Download <code>install.ps1</code> into it</h3>
+            <p>Get the one small file from the <a href="https://github.com/HilaliAhmer/taping/releases/latest">latest release</a> (under <em>Assets</em>) and save it in <code>C:\taping</code>. You can open it in Notepad first; it is plain, commented PowerShell.</p>
+          </div>
+        </li>
+        <li>
+          <div>
+            <h3>Run it</h3>
+            <div class="cmd"><code>powershell -NoProfile -ExecutionPolicy Bypass -File C:\taping\install.ps1</code><button class="copy" type="button" data-copy="powershell -NoProfile -ExecutionPolicy Bypass -File C:\taping\install.ps1">Copy</button></div>
+            <p>It downloads the program, checks its SHA-256 hash, installs it and adds <code>C:\taping</code> to your PATH. <code>Bypass</code> applies to this one command only.</p>
+          </div>
+        </li>
+        <li>
+          <div>
+            <h3>Open a new window and try it</h3>
+            <div class="cmd"><code>taping about</code><button class="copy" type="button" data-copy="taping about">Copy</button></div>
+            <p>Windows that were already open do not see the new PATH. Update later by running step 3 again; remove with <code>-Uninstall</code> after the same command.</p>
+          </div>
+        </li>
+      </ol>
+
+      <aside class="aside" aria-label="More ways to install">
+        <div>
+          <h3>Rather not run a script?</h3>
+          <p>Download <code>taping-windows-x64.zip</code> from the release, extract it into <code>C:\</code> so that <code>C:\taping\taping.exe</code> exists, and add <code>C:\taping</code> to your PATH yourself.</p>
+        </div>
+        <div>
+          <h3>Verify the download</h3>
+          <p>SHA-256 of <code>taping-windows-x64.zip</code> <span id="hash-ver">(v0.3.4)</span>:</p>
+          <code class="hash" id="sha">df550223a749834f67a81c813312ea8702839ad1fe4dff88e3a1f39b55c846c3</code>
+          <p style="margin-top:.6rem">The installer does this check for you.</p>
+        </div>
+        <div>
+          <h3>Linux, or prefer pip?</h3>
+          <div class="cmd"><code>python3 -m pip install git+https://github.com/HilaliAhmer/taping.git</code><button class="copy" type="button" data-copy="python3 -m pip install git+https://github.com/HilaliAhmer/taping.git">Copy</button></div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section id="reference" class="reveal">
+    <p class="kicker">Reference</p>
+    <h2>Everything <em>on one page</em></h2>
+    <div class="ref">
+      <div>
+        <h3>Commands and options</h3>
+        <table>
+          <thead><tr><th>Use</th><th>What it does</th></tr></thead>
+          <tbody>
+            <tr><td><code>taping HOST</code></td><td>ICMP ping. HOST is an IPv4 address or a name.</td></tr>
+            <tr><td><code>taping range A.B.C.X-Y</code></td><td>Scan the last octet, e.g. <code>192.168.1.10-20</code>.</td></tr>
+            <tr><td><code>taping trace HOST</code></td><td>ICMP route. Add <code>-p PORT</code> for a TCP route.</td></tr>
+            <tr><td><code>-p, --port PORT</code></td><td>Test a TCP port instead of ICMP (1 to 65535).</td></tr>
+            <tr><td><code>-t, --loop</code></td><td>Repeat until Ctrl+C.</td></tr>
+            <tr><td><code>-c, --count N</code></td><td>Number of rounds (default 1).</td></tr>
+            <tr><td><code>-w, --timeout MS</code></td><td>Timeout per attempt (default 4000, minimum 100).</td></tr>
+            <tr><td><code>taping about</code></td><td>Version, author, license.</td></tr>
+          </tbody>
+        </table>
+        <p class="note">IPv4 only. About one second passes between rounds. TCP traceroute needs Administrator on Windows (root on Linux). <code>-t</code> and <code>-c</code> do not apply to <code>trace</code>.</p>
+      </div>
+
+      <div>
+        <h3>What the colors mean</h3>
+        <table>
+          <tbody>
+            <tr><td><span class="swatch" style="background:var(--ok)"></span>Green</td><td>Reachable, open, destination reached.</td></tr>
+            <tr><td><span class="swatch" style="background:var(--bad)"></span>Red</td><td>No reply, timeout, error.</td></tr>
+            <tr><td><span class="swatch" style="background:var(--warn)"></span>Yellow</td><td>Headings, retries, a closed port (the host answered).</td></tr>
+            <tr><td><span class="swatch" style="background:var(--val)"></span>Cyan</td><td>Measured values: times and counts.</td></tr>
+            <tr><td><span class="swatch" style="background:var(--ttl)"></span>Magenta</td><td>TTL.</td></tr>
+            <tr><td><span class="swatch" style="background:var(--hop)"></span>Blue</td><td>Hop numbers in a trace.</td></tr>
+            <tr><td><span class="swatch" style="background:var(--ink-3)"></span>Gray</td><td>Timestamps and labels.</td></tr>
+          </tbody>
+        </table>
+        <p class="note">Set the <code>NO_COLOR</code> environment variable to turn colors off.</p>
+
+        <h3 style="margin-top:2rem">Exit codes</h3>
+        <table>
+          <tbody>
+            <tr><td><code>0</code></td><td>At least one check succeeded, or the traced destination was confirmed.</td></tr>
+            <tr><td><code>1</code></td><td>Invalid command, DNS problem or execution failure.</td></tr>
+            <tr><td><code>2</code></td><td>Nothing succeeded, or the trace could not confirm the destination.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="thanks" class="reveal">
+    <div class="thanks">
+      <p class="kicker">Acknowledgements</p>
+      <h2>Standing on <em>a good idea</em></h2>
+      <p>The TCP port ping mode was inspired by <a href="https://code.google.com/archive/p/paping/">paping</a> by Mike Lovell (MIT License), a small tool that tests TCP ports the way <code>ping</code> tests hosts. TAPING is an independent project that goes further: ICMP ping, IPv4 range scans and ICMP/TCP traceroute in one command.</p>
+      <p>TAPING is free and open source under the MIT License. Bug reports and ideas are welcome on <a href="https://github.com/HilaliAhmer/taping/issues">GitHub</a>.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 Selahattin Açıkgöz · MIT License</span>
+    <nav aria-label="Project links">
+      <a href="https://github.com/HilaliAhmer/taping">Source code</a>
+      <a href="https://github.com/HilaliAhmer/taping/releases">Releases</a>
+      <a href="https://github.com/HilaliAhmer/taping/blob/main/CHANGELOG.md">Changelog</a>
+      <a href="https://github.com/HilaliAhmer/taping/issues">Issues</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="app.js" defer></script>
+</body>
+</html>

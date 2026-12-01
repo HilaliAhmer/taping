@@ -13,6 +13,12 @@ import pytest
 from taping import cli
 
 
+@pytest.fixture(autouse=True)
+def _color_env_does_not_leak_into_tests(monkeypatch):
+    """A NO_COLOR set in the developer's shell must not change what these tests see."""
+    monkeypatch.delenv("NO_COLOR", raising=False)
+
+
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 
 
@@ -123,6 +129,140 @@ def test_installer_parses_in_windows_powershell():
     result = subprocess.run(["powershell.exe", "-NoProfile", "-Command", command],
                             capture_output=True, text=True, errors="replace")
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+DOCS = REPO_ROOT / "docs"
+INSTALL_COMMAND = "powershell -NoProfile -ExecutionPolicy Bypass -File C:\\taping\\install.ps1"
+
+
+PAGES = {"en": DOCS / "index.html", "tr": DOCS / "tr" / "index.html"}
+
+
+def _site(lang="en"):
+    from html.parser import HTMLParser
+
+    class Collect(HTMLParser):
+        def __init__(self):
+            super().__init__()
+            self.ids, self.anchors, self.resources = set(), [], []
+            self.alternates, self.copy_commands, self.html_lang = {}, [], None
+
+        def handle_starttag(self, tag, attrs):
+            attrs = dict(attrs)
+            if tag == "html":
+                self.html_lang = attrs.get("lang")
+            if "id" in attrs:
+                self.ids.add(attrs["id"])
+            if tag == "a" and attrs.get("href", "").startswith("#"):
+                self.anchors.append(attrs["href"][1:])
+            if tag == "button" and "data-copy" in attrs:
+                self.copy_commands.append(attrs["data-copy"])
+            if tag == "link" and attrs.get("rel") == "alternate" and attrs.get("hreflang"):
+                self.alternates[attrs["hreflang"]] = attrs["href"]
+            # Only links that make the browser LOAD something (not rel="canonical"/"alternate").
+            if tag == "link" and attrs.get("href") and attrs.get("rel") in ("stylesheet", "preload", "icon"):
+                self.resources.append(attrs["href"])
+            if tag in ("script", "img") and attrs.get("src"):
+                self.resources.append(attrs["src"])
+
+    page = PAGES[lang].read_text(encoding="utf-8")
+    parser = Collect()
+    parser.feed(page)
+    return page, parser
+
+
+@pytest.mark.parametrize("lang", ["en", "tr"])
+def test_website_files_exist_and_load_nothing_from_other_sites(lang):
+    page, parsed = _site(lang)
+    for name in ("index.html", "style.css", "app.js", "favicon.svg", ".nojekyll"):
+        assert (DOCS / name).is_file(), name
+    assert parsed.resources, "page should load its stylesheet and script"
+    for resource in parsed.resources:
+        assert "://" not in resource and not resource.startswith("//"), f"external resource: {resource}"
+        assert (PAGES[lang].parent / resource).resolve().is_file(), f"missing file: {resource}"
+    css = (DOCS / "style.css").read_text(encoding="utf-8")
+    for font in re.findall(r'url\("([^"]+\.woff2)"\)', css):
+        assert (DOCS / font).is_file(), f"missing font: {font}"
+    assert "fonts.googleapis.com" not in page + css
+    # The script may only talk to GitHub's public release API.
+    script = (DOCS / "app.js").read_text(encoding="utf-8")
+    assert set(re.findall(r"https?://([\w.-]+)", script)) <= {"api.github.com"}
+
+
+def _covers(unicode_range, codepoint):
+    for part in unicode_range.split(","):
+        part = part.strip().upper().removeprefix("U+")
+        low, _, high = part.partition("-")
+        if int(low, 16) <= codepoint <= int(high or low, 16):
+            return True
+    return False
+
+
+def test_website_fonts_cover_turkish_letters():
+    css = (DOCS / "style.css").read_text(encoding="utf-8")
+    turkish = [ord(ch) for ch in "ğĞşŞİıçÇöÖüÜ"]
+    for family in ("Instrument Serif", "Instrument Sans", "IBM Plex Mono"):
+        ranges = [
+            re.search(r"unicode-range: ([^;]+);", line).group(1)
+            for line in css.splitlines()
+            if line.startswith("@font-face") and f'"{family}"' in line and "unicode-range" in line
+        ]
+        assert ranges, family
+        for codepoint in turkish:
+            assert any(_covers(r, codepoint) for r in ranges), f"{family} has no font file for {chr(codepoint)}"
+
+
+@pytest.mark.parametrize("lang", ["en", "tr"])
+def test_website_anchor_links_point_to_real_sections(lang):
+    _, parsed = _site(lang)
+    for anchor in parsed.anchors:
+        assert anchor == "top" or anchor in parsed.ids, f"#{anchor} has no target"
+
+
+@pytest.mark.parametrize("lang", ["en", "tr"])
+def test_website_matches_the_current_release_and_readme(lang):
+    page, _ = _site(lang)
+    assert f"v{cli.VERSION}" in page, "update the version label (and hash) in docs/index.html and docs/tr/index.html"
+    assert re.search(r'id="sha">[0-9a-f]{64}<', page)
+    readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    assert INSTALL_COMMAND in page and INSTALL_COMMAND in readme, "install command must be identical everywhere"
+    assert "paping" in page and "paping" in readme
+
+
+def test_website_languages_are_consistent():
+    en_page, en = _site("en")
+    tr_page, tr = _site("tr")
+    assert (en.html_lang, tr.html_lang) == ("en", "tr")
+    # Same sections, same commands (commands are never translated), same hash.
+    assert en.ids == tr.ids
+    assert en.copy_commands == tr.copy_commands and en.copy_commands
+    assert re.search(r'id="sha">([0-9a-f]{64})<', en_page).group(1) == re.search(r'id="sha">([0-9a-f]{64})<', tr_page).group(1)
+    # hreflang pairs point at each other and at themselves.
+    base = "https://hilaliahmer.github.io/taping/"
+    for parsed in (en, tr):
+        assert parsed.alternates == {"en": base, "tr": base + "tr/", "x-default": base}
+    # Each page links to the other language by FILE name: a folder link ("tr/") shows a directory
+    # listing when the page is opened straight from disk instead of through a web server.
+    assert 'href="tr/index.html"' in en_page and 'href="../index.html"' in tr_page
+    for page, parsed in ((en_page, en), (tr_page, tr)):
+        assert not re.search(r'<a [^>]*href="(?:tr/|\.\./)"', page), "language links must name index.html"
+    # The Turkish page really is Turkish (not an untranslated copy).
+    for word in ("Kurulum", "Komutlar", "Nasıl çalışır", "Çıkış kodları", "Kopyala"):
+        assert word in tr_page, word
+    assert "Install" not in tr_page.split("<main", 1)[1].split("<script", 1)[0].replace("install.ps1", "")
+    # The script knows both languages.
+    script = (DOCS / "app.js").read_text(encoding="utf-8")
+    assert "en: {" in script and "tr: {" in script and "Kopyalandı" in script
+
+
+def test_website_script_is_valid_javascript():
+    import shutil
+    import subprocess
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node is not installed")
+    result = subprocess.run([node, "--check", str(DOCS / "app.js")], capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
 
 
 def test_help_has_only_supported_flags():

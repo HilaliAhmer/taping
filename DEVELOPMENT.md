@@ -86,8 +86,18 @@ Test TCP traceroute separately using an Administrator terminal. Windows EXE buil
 
 ## Publishing
 
-Update `taping/__init__.py` to change the version; setuptools reads it dynamically. Update `CHANGELOG.md` and README's version note. Only after testing and building should you commit, tag and publish a GitHub Release.
+Update `taping/__init__.py` to change the version; setuptools reads it dynamically. Update `CHANGELOG.md`, README's version note and the version label in **both** `docs/index.html` and `docs/tr/index.html` (a test fails if a page still shows the old version). Only after testing and building should you commit, tag and publish a GitHub Release. After the release is published, put the new ZIP hash from `release/SHA256SUMS` into the `id="sha"` element of both pages; the pages also read the newest version and hash from GitHub's API at runtime, so the static values only matter when that request fails.
 
 Upload **all three** files from `release/`: `taping-windows-x64.zip`, `SHA256SUMS`, and `install.ps1`. The installer verifies the downloaded ZIP against `SHA256SUMS`. Since both are published from the same release, this protects against accidental corruption but is not an independent signature.
 
 Do not publish or push untested changes to `main`. Check `git status` and use a separate branch if desired.
+
+## Website
+
+The project website lives in `docs/` and is served by GitHub Pages at <https://hilaliahmer.github.io/taping/> (repository *Settings → Pages → Deploy from a branch → `main` / `/docs`*). It is plain HTML, CSS and JavaScript with no build step and no third-party requests: the fonts are self-hosted in `docs/fonts/` (licenses in `docs/fonts/LICENSES.txt`), and the only network call is an optional read of GitHub's public release API. Preview it locally:
+
+```powershell
+python -m http.server 8801 --directory docs
+```
+
+then open <http://127.0.0.1:8801/> (English) or <http://127.0.0.1:8801/tr/> (Turkish). The two pages are separate static files with the same structure, so search engines can index both. When you change one, change the other: tests check that both have the same sections, the same copy-able commands and the same hash, that the `hreflang` links point at each other, and that the Turkish page is really Turkish. The few strings the script writes itself live in the `STRINGS` table at the top of `docs/app.js` (the language comes from `<html lang>`); to add a language, add a page under `docs/<code>/`, an entry in that table and, if the language needs more than Latin and Latin Extended letters, matching font subsets. Tests in `tests/test_taping.py` also check that every local link and font exists, that nothing is loaded from other sites, that the install command is identical to the README's, and that the version label matches `taping/__init__.py`.

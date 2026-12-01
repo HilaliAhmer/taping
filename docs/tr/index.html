@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>taping: ping, TCP portları, IP aralıkları ve traceroute tek komutta</title>
+<meta name="description" content="TAPING, Windows ve Linux için küçük, renkli bir ağ tanılama aracıdır: ICMP ping, TCP port testi, IPv4 aralık taraması ve traceroute tek komutta. Ücretsiz ve açık kaynak (MIT).">
+<meta name="theme-color" content="#15110e">
+<link rel="canonical" href="https://hilaliahmer.github.io/taping/tr/">
+<link rel="alternate" hreflang="en" href="https://hilaliahmer.github.io/taping/">
+<link rel="alternate" hreflang="tr" href="https://hilaliahmer.github.io/taping/tr/">
+<link rel="alternate" hreflang="x-default" href="https://hilaliahmer.github.io/taping/">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<meta property="og:locale" content="tr_TR">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:type" content="website">
+<meta property="og:title" content="taping: ping, TCP portları, IP aralıkları ve traceroute tek komutta">
+<meta property="og:description" content="Windows ve Linux için küçük, renkli bir ağ tanılama aracı. Ücretsiz ve açık kaynak.">
+<meta property="og:url" content="https://hilaliahmer.github.io/taping/tr/">
+<link rel="preload" href="../fonts/InstrumentSerif-normal-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../style.css">
+<script>
+  // Temayı ilk boyamadan önce ayarla, böylece yanıp sönme olmaz.
+  (function () {
+    document.documentElement.classList.add("js");
+    try { var t = localStorage.getItem("taping-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}
+  })();
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "TAPING",
+  "inLanguage": "tr",
+  "applicationCategory": "UtilitiesApplication",
+  "operatingSystem": "Windows, Linux",
+  "description": "ICMP ping, TCP port testi, IPv4 aralık taraması ve traceroute özelliklerini tek komutta sunan komut satırı aracı.",
+  "license": "https://github.com/HilaliAhmer/taping/blob/main/LICENSE",
+  "codeRepository": "https://github.com/HilaliAhmer/taping",
+  "author": { "@type": "Person", "name": "Selahattin Açıkgöz" },
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+}
+</script>
+</head>
+<body id="top">
+<a class="skip" href="#main">İçeriğe geç</a>
+
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="#top" aria-label="taping, başa dön">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="1" y="1" width="6" height="6" rx="1" fill="#6bd68f"/><rect x="9" y="1" width="6" height="6" rx="1" fill="#3f352b"/><rect x="17" y="1" width="6" height="6" rx="1" fill="#6bd68f"/>
+        <rect x="1" y="9" width="6" height="6" rx="1" fill="#3f352b"/><rect x="9" y="9" width="6" height="6" rx="1" fill="#6bd68f" stroke="#f3c552" stroke-width="1.6"/><rect x="17" y="9" width="6" height="6" rx="1" fill="#3f352b"/>
+        <rect x="1" y="17" width="6" height="6" rx="1" fill="#6bd68f"/><rect x="9" y="17" width="6" height="6" rx="1" fill="#ff7468"/><rect x="17" y="17" width="6" height="6" rx="1" fill="#3f352b"/>
+      </svg>
+      <span>taping</span>
+    </a>
+    <nav aria-label="Ana menü">
+      <a href="#commands">Komutlar</a>
+      <a href="#how">Nasıl çalışır</a>
+      <a href="#install">Kurulum</a>
+      <a href="#reference">Başvuru</a>
+    </nav>
+    <div class="top-actions">
+      <a class="chip" href="../index.html" hreflang="en" lang="en" title="English" aria-label="English version">EN</a>
+      <a class="chip" href="https://github.com/HilaliAhmer/taping">GitHub</a>
+      <button id="theme" type="button" aria-label="Koyu ve açık tema arasında geçiş yap" title="Temayı değiştir">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
+      </button>
+    </div>
+  </header>
+</div>
+
+<main id="main" class="wrap">
+
+  <div class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow">Ağ tanılama · Windows ve Linux</p>
+      <h1 aria-label="taping">ta<em>ping</em></h1>
+      <p class="lede">Bir hosta ping at, bir TCP portunu dene, bir IP aralığını tara ya da bir rotayı izle. Tek komut, tek net cevap, anlamı olan renklerle.</p>
+      <ul class="facts">
+        <li>Tek, ~9&nbsp;MB'lık çalıştırılabilir dosya</li>
+        <li>Python gerekmez</li>
+        <li>Yönetici hakkı olmadan kurulur</li>
+        <li>MIT lisanslı</li>
+      </ul>
+      <div class="cta">
+        <a class="btn primary" href="#install">Windows'a kur</a>
+        <a class="btn" href="https://github.com/HilaliAhmer/taping">GitHub'da gör</a>
+      </div>
+      <p class="versionline">Son sürüm: <a id="ver" href="https://github.com/HilaliAhmer/taping/releases/latest">v0.3.4</a></p>
+      <div class="cmd"><code>taping range 10.0.0.1-254 -c 2</code><button class="copy" type="button" data-copy="taping range 10.0.0.1-254 -c 2">Kopyala</button></div>
+    </div>
+
+    <figure class="map" aria-labelledby="map-cap">
+      <div class="term-bar"><span class="prompt">$</span> taping range 10.0.0.1-254 <span class="cursor" aria-hidden="true"></span></div>
+      <div class="grid" id="grid" role="img" aria-label="254 hostluk bir /24 ağının dört turda taranmasını gösteren hareketli çizim. Cevap veren hostlar yeşile, yalnızca tekrar denemede cevap verenler sarı halkalı yeşile, sessiz kalanlar kırmızıya döner."></div>
+      <div class="status"><span>tur <b id="m-pass">1</b>/4</span><span id="m-count">0 / 254 cevap verdi</span></div>
+      <ul class="legend" aria-hidden="true">
+        <li><i class="l-up"></i>cevap verdi</li>
+        <li><i class="l-rec"></i>tekrar denemede cevap verdi</li>
+        <li><i class="l-down"></i>cevap yok</li>
+        <li><i class="l-idle"></i>deneniyor</li>
+      </ul>
+      <figcaption id="map-cap">Çizimdir, gerçek veri değil: dört turda bir /24 taraması. Yalnızca sessiz kalan hostlar yeniden denenir.</figcaption>
+    </figure>
+  </div>
+
+  <section id="commands" class="reveal">
+    <p class="kicker">Komutlar</p>
+    <h2>Tek araç, <em>dört iş</em></h2>
+    <p class="sub">Her şey <code>taping</code> ile başlar. Aynı seçenekler (<code>-c</code>, <code>-t</code>, <code>-w</code>, <code>-p</code>) her yerde aynı çalışır.</p>
+
+    <div class="cards">
+      <article class="card">
+        <span class="tag">ICMP ping</span>
+        <h3>Host ayakta mı?</h3>
+        <p>Her cevap için okunabilir bir zaman damgası, süre ve TTL. Kaybolan ilk paket yeniden denenir, hemen kapalı sayılmaz.</p>
+<pre class="term" tabindex="0"><span class="dim">&gt;</span> <span class="ink">taping 10.0.0.3 -c 3</span>
+<span class="dim">2026-12-01 10:21:04.118</span>  <span class="ok">10.0.0.3   UP</span>  <span class="dim">time=</span><span class="val">&lt;1ms</span> <span class="dim">TTL=</span><span class="ttl">127</span>
+<span class="dim">2026-12-01 10:21:05.117</span>  <span class="ok">10.0.0.3   UP</span>  <span class="dim">time=</span><span class="val">&lt;1ms</span> <span class="dim">TTL=</span><span class="ttl">127</span>
+<span class="dim">2026-12-01 10:21:06.118</span>  <span class="bad">10.0.0.3   DOWN</span> <span class="bad">No reply</span></pre>
+      </article>
+
+      <article class="card">
+        <span class="tag">TCP portu</span>
+        <h3>Servise ulaşılabiliyor mu?</h3>
+        <p>Açık, kapalı (host cevap verdi, port vermedi) ya da filtrelenmiş. Kapalı port sarıdır, çünkü makine orada.</p>
+<pre class="term" tabindex="0"><span class="dim">&gt;</span> <span class="ink">taping example.com -p 443 -c 3</span>
+<span class="ok">203.0.113.10:443   OPEN</span>     <span class="dim">time=</span><span class="val">21.40ms</span> <span class="dim">protocol=</span><span class="ok">TCP</span>
+<span class="warn">203.0.113.10:23    CLOSED</span>   <span class="warn">Connection refused</span>
+<span class="bad">203.0.113.10:8080  TIMEOUT</span>  <span class="bad">Connection timed out</span></pre>
+      </article>
+
+      <article class="card">
+        <span class="tag">IP aralığı</span>
+        <h3>Bu alt ağda kimler var?</h3>
+        <p>Paralel ve sabırlı: sessiz hostlar kapalı sayılmadan önce yeniden denenir, sonunda her tur için bir özet alırsın.</p>
+<pre class="term" tabindex="0"><span class="dim">&gt;</span> <span class="ink">taping range 10.0.0.1-5</span>
+<span class="bad">10.0.0.1   DOWN</span>  <span class="bad">No reply</span> <span class="dim">(after 4 attempts)</span>
+<span class="ok">10.0.0.2   UP</span>    <span class="dim">time=</span><span class="val">&lt;1ms</span> <span class="dim">TTL=</span><span class="ttl">127</span> <span class="warn">(recovered on attempt 2/4)</span>
+<span class="ok">10.0.0.3   UP</span>    <span class="dim">time=</span><span class="val">&lt;1ms</span> <span class="dim">TTL=</span><span class="ttl">127</span>
+<span class="dim">Attempted =</span> <span class="val">5</span><span class="dim">, Connected =</span> <span class="ok">2</span><span class="dim">, Failed =</span> <span class="bad">3 (60.00%)</span></pre>
+      </article>
+
+      <article class="card">
+        <span class="tag">Traceroute</span>
+        <h3>Yol nerede kesiliyor?</h3>
+        <p>Sistem aracıyla ICMP izleme ya da gerçek servis portuna TCP izleme; bir güvenlik duvarının nelere izin verdiğini gösterir.</p>
+<pre class="term" tabindex="0"><span class="dim">&gt;</span> <span class="ink">taping trace 203.0.113.10 -p 443</span>
+<span class="warn">Hop  IP address          Time       Status</span>
+<span class="hop">1</span>    <span class="val">192.168.1.1         </span><span class="ok">0.84ms     </span><span class="val">TTL_EXCEEDED</span>
+<span class="hop">2</span>    <span class="bad">*                   *          TIMEOUT</span>
+<span class="hop">3</span>    <span class="val">203.0.113.10        </span><span class="ok">18.20ms    OPEN</span>
+<span class="ok">Destination reached (TCP/443: OPEN).</span></pre>
+      </article>
+    </div>
+    <p class="note">Örnek çıktılar bu sayfa için kısaltılmıştır. Gerçek satırlar daha geniştir ve senin adreslerini kullanır. Taping'in komutları ve çıktıları İngilizcedir.</p>
+  </section>
+
+  <section id="how" class="reveal">
+    <div class="how">
+      <div>
+        <p class="kicker">Nasıl çalışır</p>
+        <h2>Kaybolan paket neden <em>kapalı host</em> demek değildir</h2>
+        <p>Bilgisayarının yakın zamanda konuşmadığı bir hosta giden ilk echo, ağ onun adresini çözerken sık sık kaybolur. Daha uzun beklemek kaybolan bir paketi geri getiremez. <strong>Yeniden göndermek getirebilir.</strong></p>
+        <p>Bu yüzden aralık taraması <strong>turlar</strong> hâlinde çalışır. İlk tur her adresi paralel olarak dener. Sonraki turlar, komşu tablolarının dolmasına yetecek kısa bir aradan sonra, yalnızca sessiz kalanları daha uzun bekleyerek yeniden dener. Cevap veren host bir daha denenmez; yeniden denemeye ihtiyaç duyduysa <strong>kurtarıldı</strong> diye işaretlenir.</p>
+        <p>Tek bir host, ilk kontrolünde en fazla üç deneme alır. Ondan sonra <code>-t</code> ve <code>-c</code> her kontrolde tek echo gönderir, böylece gerçek paket kaybı görünür kalır.</p>
+      </div>
+      <ol class="passes" aria-label="Aralık taramasının dört turu">
+        <li><div class="bar" style="--w:20%"><span><b>1. tur</b> · en fazla 800&nbsp;ms · her adres, 64'erli gruplar hâlinde</span></div></li>
+        <li><div class="bar" style="--w:35%"><span><b>2. tur</b> · en fazla 1200&nbsp;ms · yalnızca sessiz kalanlar</span></div></li>
+        <li><div class="bar" style="--w:55%"><span><b>3. tur</b> · en fazla 2000&nbsp;ms · yalnızca sessiz kalanlar</span></div></li>
+        <li><div class="bar" style="--w:100%"><span><b>4. tur</b> · senin tam <code>-w</code> zaman aşımın (varsayılan 4000&nbsp;ms)</span></div></li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="install" class="reveal">
+    <p class="kicker">Kurulum</p>
+    <h2>Dört adım, <em>kurulum sihirbazı yok</em></h2>
+    <p class="sub">TAPING tek bir klasörde yaşar: <code>C:\taping</code>. Yükleyici bu klasörü kullanıcı PATH'ine ekler. Komutlar CMD'de de PowerShell'de de aynıdır.</p>
+
+    <div class="install">
+      <ol class="steps">
+        <li>
+          <div>
+            <h3>Klasörü oluştur</h3>
+            <div class="cmd"><code>mkdir C:\taping</code><button class="copy" type="button" data-copy="mkdir C:\taping">Kopyala</button></div>
+          </div>
+        </li>
+        <li>
+          <div>
+            <h3><code>install.ps1</code> dosyasını içine indir</h3>
+            <p>Tek küçük dosyayı <a href="https://github.com/HilaliAhmer/taping/releases/latest">son sürümden</a> (<em>Assets</em> altından) indir ve <code>C:\taping</code> içine kaydet. Önce Not Defteri'nde açıp okuyabilirsin; düz, açıklamalı PowerShell'dir.</p>
+          </div>
+        </li>
+        <li>
+          <div>
+            <h3>Çalıştır</h3>
+            <div class="cmd"><code>powershell -NoProfile -ExecutionPolicy Bypass -File C:\taping\install.ps1</code><button class="copy" type="button" data-copy="powershell -NoProfile -ExecutionPolicy Bypass -File C:\taping\install.ps1">Kopyala</button></div>
+            <p>Programı indirir, SHA-256 özetini doğrular, kurar ve <code>C:\taping</code> klasörünü PATH'ine ekler. <code>Bypass</code> yalnızca bu tek komut için geçerlidir.</p>
+          </div>
+        </li>
+        <li>
+          <div>
+            <h3>Yeni bir pencere aç ve dene</h3>
+            <div class="cmd"><code>taping about</code><button class="copy" type="button" data-copy="taping about">Kopyala</button></div>
+            <p>Zaten açık olan pencereler yeni PATH'i görmez. Sonra güncellemek için 3. adımı yeniden çalıştır; kaldırmak için aynı komutun sonuna <code>-Uninstall</code> ekle.</p>
+          </div>
+        </li>
+      </ol>
+
+      <aside class="aside" aria-label="Diğer kurulum yolları">
+        <div>
+          <h3>Betik çalıştırmak istemiyor musun?</h3>
+          <p>Sürümden <code>taping-windows-x64.zip</code> dosyasını indir, <code>C:\</code> içine aç (böylece <code>C:\taping\taping.exe</code> oluşur) ve <code>C:\taping</code> klasörünü PATH'ine kendin ekle.</p>
+        </div>
+        <div>
+          <h3>İndirmeyi doğrula</h3>
+          <p><code>taping-windows-x64.zip</code> dosyasının SHA-256 değeri <span id="hash-ver">(v0.3.4)</span>:</p>
+          <code class="hash" id="sha">df550223a749834f67a81c813312ea8702839ad1fe4dff88e3a1f39b55c846c3</code>
+          <p style="margin-top:.6rem">Yükleyici bu kontrolü senin yerine yapar.</p>
+        </div>
+        <div>
+          <h3>Linux mu kullanıyorsun, pip mi tercih edersin?</h3>
+          <div class="cmd"><code>python3 -m pip install git+https://github.com/HilaliAhmer/taping.git</code><button class="copy" type="button" data-copy="python3 -m pip install git+https://github.com/HilaliAhmer/taping.git">Kopyala</button></div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section id="reference" class="reveal">
+    <p class="kicker">Başvuru</p>
+    <h2>Her şey <em>tek sayfada</em></h2>
+    <div class="ref">
+      <div>
+        <h3>Komutlar ve seçenekler</h3>
+        <table>
+          <thead><tr><th>Kullanım</th><th>Ne yapar</th></tr></thead>
+          <tbody>
+            <tr><td><code>taping HOST</code></td><td>ICMP ping. HOST bir IPv4 adresi ya da addır.</td></tr>
+            <tr><td><code>taping range A.B.C.X-Y</code></td><td>Son sekizliği tara, örneğin <code>192.168.1.10-20</code>.</td></tr>
+            <tr><td><code>taping trace HOST</code></td><td>ICMP rotası. TCP rotası için <code>-p PORT</code> ekle.</td></tr>
+            <tr><td><code>-p, --port PORT</code></td><td>ICMP yerine bir TCP portunu dene (1-65535).</td></tr>
+            <tr><td><code>-t, --loop</code></td><td>Ctrl+C'ye kadar tekrarla.</td></tr>
+            <tr><td><code>-c, --count N</code></td><td>Tur sayısı (varsayılan 1).</td></tr>
+            <tr><td><code>-w, --timeout MS</code></td><td>Deneme başına zaman aşımı (varsayılan 4000, en az 100).</td></tr>
+            <tr><td><code>taping about</code></td><td>Sürüm, yazar, lisans.</td></tr>
+          </tbody>
+        </table>
+        <p class="note">Yalnızca IPv4. Turlar arasında yaklaşık bir saniye geçer. TCP traceroute Windows'ta Yönetici (Linux'ta root) gerektirir. <code>-t</code> ve <code>-c</code> <code>trace</code> için geçerli değildir.</p>
+      </div>
+
+      <div>
+        <h3>Renkler ne anlama gelir</h3>
+        <table>
+          <tbody>
+            <tr><td><span class="swatch" style="background:var(--ok)"></span>Yeşil</td><td>Ulaşılabilir, açık, hedefe ulaşıldı.</td></tr>
+            <tr><td><span class="swatch" style="background:var(--bad)"></span>Kırmızı</td><td>Cevap yok, zaman aşımı, hata.</td></tr>
+            <tr><td><span class="swatch" style="background:var(--warn)"></span>Sarı</td><td>Başlıklar, yeniden denemeler, kapalı port (host cevap verdi).</td></tr>
+            <tr><td><span class="swatch" style="background:var(--val)"></span>Camgöbeği</td><td>Ölçülen değerler: süreler ve sayılar.</td></tr>
+            <tr><td><span class="swatch" style="background:var(--ttl)"></span>Mor</td><td>TTL.</td></tr>
+            <tr><td><span class="swatch" style="background:var(--hop)"></span>Mavi</td><td>Traceroute'ta atlama (hop) numaraları.</td></tr>
+            <tr><td><span class="swatch" style="background:var(--ink-3)"></span>Gri</td><td>Zaman damgaları ve etiketler.</td></tr>
+          </tbody>
+        </table>
+        <p class="note">Renkleri kapatmak için <code>NO_COLOR</code> ortam değişkenini ayarla.</p>
+
+        <h3 style="margin-top:2rem">Çıkış kodları</h3>
+        <table>
+          <tbody>
+            <tr><td><code>0</code></td><td>En az bir kontrol başarılı oldu ya da izlenen hedefe ulaşıldı.</td></tr>
+            <tr><td><code>1</code></td><td>Geçersiz komut, DNS sorunu ya da çalıştırma hatası.</td></tr>
+            <tr><td><code>2</code></td><td>Hiçbir şey başarılı olmadı ya da iz hedefi doğrulayamadı.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="thanks" class="reveal">
+    <div class="thanks">
+      <p class="kicker">Teşekkür</p>
+      <h2>İyi bir fikrin <em>omuzlarında</em></h2>
+      <p>TCP port ping modu, Mike Lovell'in (MIT Lisansı) <a href="https://code.google.com/archive/p/paping/">paping</a> aracından esinlenmiştir; <code>ping</code>'in hostları denediği gibi TCP portlarını deneyen küçük bir araç. TAPING bağımsız bir projedir ve daha ileri gider: ICMP ping, IPv4 aralık taraması ve ICMP/TCP traceroute tek komutta.</p>
+      <p>TAPING, MIT Lisansı altında ücretsiz ve açık kaynaktır. Hata bildirimleri ve fikirler <a href="https://github.com/HilaliAhmer/taping/issues">GitHub</a>'da memnuniyetle karşılanır.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 Selahattin Açıkgöz · MIT Lisansı</span>
+    <nav aria-label="Proje bağlantıları">
+      <a href="https://github.com/HilaliAhmer/taping">Kaynak kod</a>
+      <a href="https://github.com/HilaliAhmer/taping/releases">Sürümler</a>
+      <a href="https://github.com/HilaliAhmer/taping/blob/main/CHANGELOG.md">Değişiklik günlüğü</a>
+      <a href="https://github.com/HilaliAhmer/taping/issues">Sorunlar</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="../app.js" defer></script>
+</body>
+</html>
