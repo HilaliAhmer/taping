@@ -13,6 +13,7 @@ The format is based on the principles of Keep a Changelog, and the project uses 
 ### Changed
 
 - README: acknowledgement that the TCP port ping mode was inspired by `paping` by Mike Lovell (MIT).
+- README: links to the website (English and Turkish) at the top and in the project links; the version note no longer says 0.3.4 is unpublished.
 
 ---
 
