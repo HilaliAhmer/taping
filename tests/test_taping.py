@@ -198,6 +198,25 @@ def _covers(unicode_range, codepoint):
     return False
 
 
+@pytest.mark.parametrize("lang", ["en", "tr"])
+def test_website_has_a_social_preview_image(lang):
+    import struct
+    page, _ = _site(lang)
+    site = "https://hilaliahmer.github.io/taping/"
+    image = re.search(r'property="og:image" content="([^"]+)"', page).group(1)
+    assert image.startswith(site), "og:image must be an absolute URL on the site"
+    png = DOCS / image.removeprefix(site)
+    assert png.is_file(), png
+    data = png.read_bytes()
+    assert data[:8] == b"\x89PNG\r\n\x1a\n"
+    width, height = struct.unpack(">II", data[16:24])
+    assert (width, height) == (1200, 630), "social cards use 1200x630"
+    assert len(data) < 1_000_000, "keep the preview image under 1 MB"
+    assert f'content="{width}"' in page and f'content="{height}"' in page
+    assert 'name="twitter:card" content="summary_large_image"' in page
+    assert re.search(r'property="og:image:alt" content="[^"]{20,}"', page)
+
+
 def test_website_fonts_cover_turkish_letters():
     css = (DOCS / "style.css").read_text(encoding="utf-8")
     turkish = [ord(ch) for ch in "ğĞşŞİıçÇöÖüÜ"]

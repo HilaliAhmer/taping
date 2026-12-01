@@ -13,6 +13,7 @@ The format is based on the principles of Keep a Changelog, and the project uses 
 ### Changed
 
 - README: acknowledgement that the TCP port ping mode was inspired by `paping` by Mike Lovell (MIT).
+- Website: social preview image (`docs/og.png`, 1200x630) with `og:image` and `twitter:card` tags on both pages, so shared links show a proper card on LinkedIn, WhatsApp, X and similar. The source is `scripts/og-image.html`.
 - README: links to the website (English and Turkish) at the top and in the project links; the version note no longer says 0.3.4 is unpublished.
 
 ---
