@@ -1,6 +1,6 @@
 # TAPING Development Guide
 
-This document describes the **v0.3.2 source code**. The latest public GitHub Release can still be an earlier version until v0.3.2 is published.
+This document describes the **v0.3.3 source code**. The latest public GitHub Release can still be an earlier version until v0.3.3 is published.
 
 ## Setup
 

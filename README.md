@@ -5,7 +5,7 @@
 
 **TAPING** is a small command-line network diagnostic tool for Windows and Linux. It checks IPv4 reachability, TCP ports, IPv4 ranges, and network routes — without a long list of special-purpose switches.
 
-> **Version note:** This README describes the **v0.3.2 source code**. Until v0.3.2 is built and published as a GitHub Release, the **latest release installer may still install v0.3.1**. Do not expect the new `trace` command in an older executable.
+> **Version note:** This README describes **v0.3.3**. Until the v0.3.3 GitHub Release is published, the **latest release installer may still install v0.3.1**, which has no `trace` command and none of the retry, range and color improvements. Check your version with `taping about`.
 
 ## Quick start
 
@@ -91,7 +91,7 @@ On Windows, TAPING uses the native `IcmpSendEcho` API for ICMP ping, avoiding la
 
 ### Windows standalone (no Python needed)
 
-Download `taping-windows-x64.zip` and `install.ps1` from the [GitHub Releases page](https://github.com/HilaliAhmer/taping/releases/latest). When using the **v0.3.2 installer**, it also downloads `SHA256SUMS` and checks the archive's SHA-256 hash before extraction.
+Download `taping-windows-x64.zip` and `install.ps1` from the [GitHub Releases page](https://github.com/HilaliAhmer/taping/releases/latest). The installer (v0.3.2 and later) also downloads `SHA256SUMS` and checks the archive's SHA-256 hash before extraction.
 
 To run the installer after inspecting its contents:
 
@@ -108,7 +108,13 @@ taping help
 
 For **manual installation**, extract the ZIP file to a directory such as `%LOCALAPPDATA%\Programs\taping` and add that directory to PATH. If an old copy remains under `C:\taping`, use `where.exe taping` to check which one takes priority.
 
-**Existing v0.3.1 installs:** A new v0.3.2 release must be published before the latest-release installer can install the commands described here. The installer cannot update a release that has not been published.
+**Existing installs:** run the installer from the newest release again; it replaces the old files and puts the new folder first on your User PATH. The installer cannot update to a release that has not been published. Without a release, Python users can update straight from `main`:
+
+```powershell
+python -m pip install --upgrade git+https://github.com/HilaliAhmer/taping.git
+```
+
+If `taping about` still shows an old version afterwards, an older copy (for example `C:\taping\taping.exe`) is first on PATH; check with `where.exe taping`.
 
 ### Python development install
 

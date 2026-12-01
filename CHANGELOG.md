@@ -6,8 +6,15 @@ The format is based on the principles of Keep a Changelog, and the project uses 
 
 ## [Unreleased]
 
+---
+
+## 0.3.3 — 2026-12-01
+
+Version 0.3.2 was prepared but never published as a GitHub Release, so everything listed under 0.3.2 below (including `taping trace`) reaches users for the first time in this release.
+
 ### Added
 
+- ICMP trace prints a final `Destination reached.` / `Destination not confirmed` line, like the TCP trace.
 - Single-host ICMP now retries lost echoes (up to 3 attempts) on the first check of a run, so a dropped first packet is no longer reported as `DOWN`. Later checks (`-t`, `-c`) send one echo, so real packet loss stays visible.
 - TCP range checks (`range ... -p PORT`) now run in parallel.
 
@@ -22,11 +29,9 @@ The format is based on the principles of Keep a Changelog, and the project uses 
 
 - Statistics no longer print made-up `0.00ms` times when nothing answered (`n/a`), and sub-millisecond replies are shown as `<1ms` consistently in result lines and statistics.
 
-### Removed
-
 ---
 
-## 0.3.2 — Prepared, not yet published (2026-11-23)
+## 0.3.2 — Prepared 2026-11-23, never published (shipped in 0.3.3)
 
 ### Added
 
