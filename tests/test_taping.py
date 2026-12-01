@@ -215,6 +215,10 @@ def test_website_has_a_social_preview_image(lang):
     assert f'content="{width}"' in page and f'content="{height}"' in page
     assert 'name="twitter:card" content="summary_large_image"' in page
     assert re.search(r'property="og:image:alt" content="[^"]{20,}"', page)
+    # LinkedIn's Post Inspector warns about descriptions under 100 characters and about a missing author.
+    description = re.search(r'property="og:description" content="([^"]+)"', page).group(1)
+    assert 100 <= len(description) <= 300, len(description)
+    assert 'name="author" content="Selahattin Açıkgöz"' in page
 
 
 def test_website_fonts_cover_turkish_letters():
