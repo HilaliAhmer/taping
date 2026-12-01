@@ -174,6 +174,10 @@ For pip installs:
 python -m pip uninstall taping
 ```
 
+## Acknowledgements
+
+The TCP port ping mode (`taping HOST -p PORT`) was inspired by [paping](https://code.google.com/archive/p/paping/) by Mike Lovell (MIT License), a small tool that tests TCP ports the way `ping` tests hosts. TAPING is an independent project that goes further: ICMP ping, IPv4 range scans, and ICMP/TCP traceroute in one command.
+
 ## Project
 
 - [Development Guide](DEVELOPMENT.md)
